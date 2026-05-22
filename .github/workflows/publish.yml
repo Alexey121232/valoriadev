@@ -1,0 +1,53 @@
+name: publish
+
+on:
+    push:
+        tags: ["*.*.*"]
+
+env:
+  VITE_SERVICES_URL: http://141.105.68.221:3000
+
+jobs:
+    publish-tauri:
+        permissions:
+            contents: write
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - platform: windows-latest
+                      args: ""
+
+        runs-on: ${{ matrix.platform }}
+        steps:
+            - name: Checkout Repository
+              uses: actions/checkout@v4
+
+            - name: Install pnpm
+              uses: pnpm/action-setup@v4
+              with:
+                  version: 10
+
+            - name: Use Node.js 24
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 24
+                  cache: pnpm
+
+            - name: Install Rust toolchain
+              uses: dtolnay/rust-toolchain@stable
+              with:
+                  toolchain: stable
+
+            - name: Install dependencies
+              run: pnpm install
+
+            - uses: tauri-apps/tauri-action@v0
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              with:
+                  tagName: __VERSION__
+                  releaseName: __VERSION__
+                  releaseBody: __VERSION__
+                  args: ${{ matrix.args }}
+                  releaseCommitish: main
